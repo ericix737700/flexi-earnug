@@ -215,6 +215,9 @@ export default function AdminTasks() {
       daily_limit: "",
       is_active: true,
       video_url: "",
+      min_watch_seconds: "30",
+      creator_name: "",
+      creator_avatar_url: "",
     });
     setTriviaQuestions([]);
     setSurveyQuestions([]);
