@@ -22,6 +22,7 @@ export type Database = {
           reward_amount: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_id: string
           claimed_at?: string
@@ -61,6 +62,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           achievement_type: Database["public"]["Enums"]["achievement_type"]
           created_at?: string
@@ -99,6 +101,7 @@ export type Database = {
           id: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ad_id: string
           created_at?: string
@@ -135,6 +138,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           days: number
@@ -189,6 +193,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           ad_type?: Database["public"]["Enums"]["ad_type"]
           click_count?: number
@@ -263,6 +268,7 @@ export type Database = {
           creator_name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           creator_name: string
@@ -287,6 +293,7 @@ export type Database = {
           transaction_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -319,6 +326,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           gift_code_id: string
@@ -356,6 +364,7 @@ export type Database = {
           updated_at: string
           uses_count: number
         }
+        ComputedFields: never
         Insert: {
           amount: number
           code: string
@@ -387,16 +396,17 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           investment_id: string | null
           machine_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           investment_id?: string | null
           machine_id?: string | null
@@ -405,7 +415,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           investment_id?: string | null
           machine_id?: string | null
@@ -431,6 +441,7 @@ export type Database = {
           status: Database["public"]["Enums"]["machine_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -483,6 +494,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           country?: string | null
@@ -526,6 +538,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           category?: string
@@ -568,6 +581,7 @@ export type Database = {
           user_id: string
           wallet_deductions: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -602,6 +616,7 @@ export type Database = {
           title: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -630,6 +645,7 @@ export type Database = {
           setting_value: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -669,6 +685,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string
           balance?: number
@@ -724,6 +741,7 @@ export type Database = {
           p256dh: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -744,21 +762,22 @@ export type Database = {
       }
       survey_responses: {
         Row: {
-          answers: Json
+          answers: NonNullable<Json>
           created_at: string
           id: string
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           id?: string
           task_id: string
           user_id: string
         }
         Update: {
-          answers?: Json
+          answers?: NonNullable<Json>
           created_at?: string
           id?: string
           task_id?: string
@@ -782,6 +801,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           id?: string
@@ -813,6 +833,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           started_at?: string
@@ -852,6 +873,7 @@ export type Database = {
           trivia_questions: Json | null
           video_url: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           creator_avatar_url?: string | null
@@ -897,6 +919,7 @@ export type Database = {
           transaction_type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after?: number
@@ -934,6 +957,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid: number
           completed_at?: string | null
@@ -978,6 +1002,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -999,6 +1024,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string | null
           body: string
@@ -1031,6 +1057,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           task_id: string
@@ -1061,6 +1088,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           failed_attempts?: number
@@ -1098,6 +1126,7 @@ export type Database = {
           transaction_id: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1153,8 +1182,8 @@ export type Database = {
         Returns: Json
       }
       find_referrer_by_code: { Args: { _code: string }; Returns: string }
-      generate_account_id: { Args: never; Returns: string }
-      get_own_profile_id: { Args: never; Returns: string }
+      generate_account_id: { Args: Record<PropertyKey, never>; Returns: string }
+      get_own_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_referrer_preview: {
         Args: { _code: string }
         Returns: {
@@ -1164,7 +1193,7 @@ export type Database = {
         }[]
       }
       get_video_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           comments: number
           completions: number
