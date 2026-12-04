@@ -9,7 +9,15 @@ export function MarzPayBalanceCard() {
     queryKey: ["marzpay-balance"],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke("marzpay-balance");
-      if (error) throw error;
+      if (error) {
+        let body: any = null;
+        try { body = await (error as any).context?.json?.(); } catch { /* ignore */ }
+        const code = body?.detail?.data?.error_code;
+        if (code === "IP_WHITELIST_REQUIRED") {
+          throw new Error("MarzPay is blocking our server address (IP whitelist). Ask MarzPay to disable the IP check for your key.");
+        }
+        throw new Error(body?.error || error.message);
+      }
       if (!data?.success) throw new Error(data?.error || "Unknown error");
       return data as { balance: number; currency: string };
     },
