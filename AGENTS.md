@@ -4,3 +4,4 @@
 - Keep account-entry validation and remembered-device preference helpers in `auth-entry`; the managed auth client remains unchanged.
 - Keep notification inbox filtering and date grouping in `notification-center`; preserve broadcasts as updates without per-user read receipts because the existing system stores only personal read state.
 - Keep video playback, reward progress and social overlays in `VideoFeedItem`, social data hooks in `useVideoSocial`, and watch eligibility in `video-watch`; likes, comments, follows and stats never touch the earning RPCs, which stay the only reward path.
+- Normalize provider wallet balances inside the balance function with its tested parser; read nested raw amounts and reject missing balances to avoid displaying a false zero.

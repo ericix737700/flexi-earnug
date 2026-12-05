@@ -1,9 +1,6 @@
 // Fetch the MarzPay wallet balance for admin display.
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { normalizeMarzPayBalance } from "./normalize.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -30,11 +27,7 @@ Deno.serve(async (req) => {
         const data = await res.json().catch(() => ({}));
         last = { url, status: res.status, data };
         if (res.ok && data && (data.data || data.balance !== undefined || data.status === "success")) {
-          // Try to normalize various shapes
-          const raw = data.data || data;
-          const balance =
-            Number(raw.balance ?? raw.available_balance ?? raw.wallet?.balance ?? raw.amount ?? 0);
-          const currency = raw.currency || raw.wallet?.currency || "UGX";
+          const { balance, currency } = normalizeMarzPayBalance(data);
           return json({ success: true, balance, currency, raw: data });
         }
       } catch (e) {
