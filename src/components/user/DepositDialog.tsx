@@ -15,6 +15,9 @@ import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { toast } from "sonner";
 import { Loader2, Smartphone } from "lucide-react";
 import { SuccessAnimation } from "@/components/user/SuccessAnimation";
+import { PaymentWaiting } from "@/components/user/PaymentWaiting";
+import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
+import { paymentRequestError } from "@/lib/payment-feedback";
 
 interface DepositDialogProps {
   open: boolean;
@@ -28,6 +31,11 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
   const [phoneNumber, setPhoneNumber] = useState(profile?.phone || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const payment = usePaymentConfirmation(() => {
+    setSuccess(true);
+    refreshProfile();
+    toast.success("Deposit confirmed! Your wallet has been credited.");
+  });
 
   // Listen for deposit status changes in realtime
   useEffect(() => {
@@ -49,6 +57,8 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
   }, [user?.id, success]);
 
   const handleSubmit = async () => {
+    if (isSubmitting || payment.waiting) return;
+    payment.setFailure("");
     if (settings?.emergency_mode === "true" || settings?.kill_deposits === "true") {
       toast.error("Deposits are temporarily disabled. Please try again later.");
       return;
@@ -102,14 +112,15 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
       if (data?.error) {
         // Clean up failed deposit
         await supabase.from("deposits").delete().eq("id", deposit.id);
-        throw new Error(data.error);
+        throw new Error(String(data.error));
       }
 
-      setSuccess(true);
-      toast.success("Payment request sent! Check your phone to approve the payment.");
+      payment.watch(deposit.id);
     } catch (error: any) {
       console.error("Error initiating deposit:", error);
-      toast.error(error.message || "Failed to initiate deposit. Please try again.");
+      const message = await paymentRequestError(error);
+      payment.setFailure(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -129,7 +140,7 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
           <DialogTitle>Deposit Funds</DialogTitle>
           <DialogDescription>
             {success
-              ? "A payment prompt has been sent to your phone"
+              ? "Your deposit has been confirmed"
               : "Enter the amount and your mobile money number to deposit"}
           </DialogDescription>
         </DialogHeader>
@@ -137,8 +148,8 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
         {success ? (
           <div className="space-y-4 text-center py-2">
             <SuccessAnimation
-              message="Payment Request Sent!"
-              subMessage="Check your phone and approve the Mobile Money prompt. Your account will be credited automatically."
+              message="Deposit Confirmed!"
+              subMessage="Your payment was confirmed and your wallet has been credited."
             />
             <Button className="w-full" onClick={handleClose}>
               Done
@@ -195,10 +206,12 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
               </p>
             </div>
 
+          {payment.failure && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{payment.failure}</p>}
+          {payment.waiting && <p role="status" className="text-sm text-muted-foreground">Waiting for confirmation. Approve the prompt on your phone; don’t submit another payment.</p>}
             <Button
               className="w-full"
               onClick={handleSubmit}
-              disabled={isSubmitting}
+              disabled={isSubmitting || payment.waiting}
             >
               {isSubmitting ? (
                 <>
@@ -206,11 +219,12 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
                   Sending payment request...
                 </>
               ) : (
-                "Deposit Now"
+                payment.waiting ? "Payment pending…" : "Deposit Now"
               )}
             </Button>
           </div>
         )}
+      <PaymentWaiting open={isSubmitting || payment.showWaiting} sending={isSubmitting} checkingError={payment.checkingError} onDismiss={payment.dismiss} />
       </DialogContent>
     </Dialog>
   );

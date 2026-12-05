@@ -11,6 +11,9 @@ import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { toast } from "sonner";
 import { Loader2, Smartphone, ShieldCheck } from "lucide-react";
 import { SuccessAnimation } from "@/components/user/SuccessAnimation";
+import { PaymentWaiting } from "@/components/user/PaymentWaiting";
+import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
+import { paymentRequestError } from "@/lib/payment-feedback";
 
 export default function Deposit() {
   const navigate = useNavigate();
@@ -20,6 +23,11 @@ export default function Deposit() {
   const [phoneNumber, setPhoneNumber] = useState(profile?.phone || "");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const payment = usePaymentConfirmation(() => {
+    setSuccess(true);
+    refreshProfile();
+    toast.success("Deposit confirmed! Your wallet has been credited.");
+  });
 
   useEffect(() => {
     if (profile?.phone && !phoneNumber) setPhoneNumber(profile.phone);
@@ -51,6 +59,8 @@ export default function Deposit() {
   }, [user?.id, success]);
 
   const handleSubmit = async () => {
+    if (isSubmitting || payment.waiting) return;
+    payment.setFailure("");
     if (settings?.emergency_mode === "true" || settings?.kill_deposits === "true") {
       toast.error("Deposits are temporarily disabled. Please try again later.");
       return;
@@ -100,14 +110,15 @@ export default function Deposit() {
 
       if (data?.error) {
         await supabase.from("deposits").delete().eq("id", deposit.id);
-        throw new Error(data.error);
+        throw new Error(String(data.error));
       }
 
-      setSuccess(true);
-      toast.success("Payment request sent! Check your phone to approve the payment.");
+      payment.watch(deposit.id);
     } catch (error: any) {
       console.error("Error initiating deposit:", error);
-      toast.error(error.message || "Failed to initiate deposit. Please try again.");
+      const message = await paymentRequestError(error);
+      payment.setFailure(message);
+      toast.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -118,7 +129,7 @@ export default function Deposit() {
       title="Deposit Funds"
       description={
         success
-          ? "A payment prompt has been sent to your phone"
+          ? "Your deposit has been confirmed"
           : "Enter the amount and your mobile money number to deposit"
       }
       backTo="/wallet"
@@ -127,8 +138,8 @@ export default function Deposit() {
         <Card className="glass-card border-0">
           <CardContent className="space-y-4 py-8 text-center">
             <SuccessAnimation
-              message="Payment Request Sent!"
-              subMessage="Check your phone and approve the Mobile Money prompt. Your account will be credited automatically."
+              message="Deposit Confirmed!"
+              subMessage="Your payment was confirmed and your wallet has been credited."
             />
             <div className="grid gap-2 sm:grid-cols-2">
               <Button variant="outline" className="w-full" onClick={() => { setSuccess(false); setAmount(""); }}>
@@ -204,18 +215,21 @@ export default function Deposit() {
             </p>
           </div>
 
-          <Button className="h-12 w-full rounded-xl font-semibold" onClick={handleSubmit} disabled={isSubmitting}>
+          {payment.failure && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{payment.failure}</p>}
+          {payment.waiting && <p role="status" className="text-sm text-muted-foreground">Waiting for confirmation. Approve the prompt on your phone; don’t submit another payment.</p>}
+          <Button className="h-12 w-full rounded-xl font-semibold" onClick={handleSubmit} disabled={isSubmitting || payment.waiting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Sending payment request...
               </>
             ) : (
-              "Deposit Now"
+              payment.waiting ? "Payment pending…" : "Deposit Now"
             )}
           </Button>
         </div>
       )}
+      <PaymentWaiting open={isSubmitting || payment.showWaiting} sending={isSubmitting} checkingError={payment.checkingError} onDismiss={payment.dismiss} />
     </FeaturePage>
   );
 }

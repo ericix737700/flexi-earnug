@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Add payment confirmation animation and MTN/Airtel failure feedback across deposit and activation entry points
+- [ ] Verify payment status transitions and deploy delayed failure feedback
+
 - [x] Replace the video list with a vertical single-video feed; verify phone/desktop layout and one-at-a-time playback with hosted videos in a temporary test
 - [ ] Verify the new video feed and reward claim signed in — injected session redirects to login and account-session refresh finds no matching account; needs preview sign-in
 

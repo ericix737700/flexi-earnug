@@ -11,6 +11,9 @@ import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { useAuth } from "@/contexts/AuthContext";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { SecurityBadge } from "@/components/SecurityBadge";
+import { PaymentWaiting } from "@/components/user/PaymentWaiting";
+import { usePaymentConfirmation } from "@/hooks/usePaymentConfirmation";
+import { paymentRequestError } from "@/lib/payment-feedback";
 
 export default function PayRegistration() {
   const navigate = useNavigate();
@@ -20,6 +23,12 @@ export default function PayRegistration() {
   const [phoneNumber, setPhoneNumber] = useState(profile?.phone || "");
   const [isLoading, setIsLoading] = useState(false);
   const [isPaid, setIsPaid] = useState(false);
+  const payment = usePaymentConfirmation(() => {
+    toast.success("Payment confirmed! Your account has been activated.");
+    refreshProfile();
+    navigate("/dashboard", { replace: true });
+  });
+  useEffect(() => { if (payment.failure) setIsPaid(false); }, [payment.failure]);
 
   const registrationFee = settings?.registration_fee
     ? Number(settings.registration_fee)
@@ -60,6 +69,8 @@ export default function PayRegistration() {
   }, [profile?.user_id, profile?.registration_paid, navigate, refreshProfile]);
 
   const handlePayment = async () => {
+    if (isLoading || payment.waiting) return;
+    payment.setFailure("");
     if (!phoneNumber.trim()) {
       toast.error("Please enter your Mobile Money number");
       return;
@@ -95,11 +106,13 @@ export default function PayRegistration() {
         throw new Error(data.error);
       }
 
+      payment.watch(deposit.id);
       setIsPaid(true);
-      toast.success("Payment request sent! Check your phone to approve.");
     } catch (error: any) {
       console.error("Payment error:", error);
-      toast.error(error.message || "Payment failed. Please try again.");
+      const message = await paymentRequestError(error);
+      payment.setFailure(message);
+      toast.error(message);
     } finally {
       setIsLoading(false);
     }
@@ -157,6 +170,7 @@ export default function PayRegistration() {
             <SecurityBadge variant="secure-payment" className="mt-4" />
           </CardContent>
         </Card>
+        <PaymentWaiting open={isLoading || payment.showWaiting} sending={isLoading} checkingError={payment.checkingError} onDismiss={payment.dismiss} />
       </div>
     );
   }
@@ -216,11 +230,12 @@ export default function PayRegistration() {
             </div>
           </div>
 
+          {payment.failure && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{payment.failure}</p>}
           <Button
             onClick={handlePayment}
             className="w-full font-semibold"
             size="lg"
-            disabled={isLoading}
+            disabled={isLoading || payment.waiting}
           >
             {isLoading ? (
               <>
@@ -249,6 +264,7 @@ export default function PayRegistration() {
           </div>
         </CardContent>
       </Card>
+      <PaymentWaiting open={isLoading || payment.showWaiting} sending={isLoading} checkingError={payment.checkingError} onDismiss={payment.dismiss} />
     </div>
   );
 }

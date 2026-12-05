@@ -1,10 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { paymentFailureMessage } from "../_shared/payment-failure.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -214,11 +212,12 @@ Deno.serve(async (req) => {
 
       console.log(`Deposit ${deposit.id} approved, balance updated to ${newBalance}${isRegistrationPayment ? ', account activated' : ''}`);
     } else if (eventType === "collection.failed" || status === "failed") {
+      const failureMessage = paymentFailureMessage(payload);
       await supabase
         .from("deposits")
         .update({
           status: "rejected",
-          rejection_reason: "Payment failed or was declined",
+          rejection_reason: failureMessage,
           processed_at: new Date().toISOString(),
         })
         .eq("id", deposit.id);
@@ -226,7 +225,7 @@ Deno.serve(async (req) => {
       await supabase.from("notifications").insert({
         user_id: deposit.user_id,
         title: "Deposit Failed",
-        message: `Your deposit of UGX ${Number(deposit.amount).toLocaleString()} failed. Please try again.`,
+        message: `Your payment of UGX ${Number(deposit.amount).toLocaleString()} failed. ${failureMessage}`,
         notification_type: "deposit",
       });
     }
