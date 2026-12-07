@@ -38,11 +38,11 @@ export function MobileNav() {
           style={{ "--nav-color": `var(${item.color})` } as React.CSSProperties}
           className={cn(
             "relative flex h-9 w-9 items-center justify-center transition-all duration-300",
-            item.shape === "diamond" ? "rotate-45 rounded-lg" : item.shape,
-            isActive ? "nav-shape nav-shape-active scale-110" : "nav-shape"
+            "rounded-xl",
+            isActive ? "nav-shape nav-shape-active" : "nav-shape"
           )}
         >
-          <item.icon className={cn("h-[18px] w-[18px]", item.shape === "diamond" && "-rotate-45", isActive && "stroke-[2.5]")} />
+          <item.icon className={cn("h-[18px] w-[18px]", isActive && "stroke-[2.5]")} />
         </div>
         <span className={cn("transition-opacity", isActive ? "opacity-100" : "opacity-80")}>{item.label}</span>
       </Link>
