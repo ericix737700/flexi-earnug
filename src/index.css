@@ -299,3 +299,11 @@
 @media (min-width: 768px) {
   .video-feed-page { padding-bottom: 0; }
 }
+
+@layer components {
+  .nav-shape { background: hsl(var(--nav-color) / 0.14); color: hsl(var(--nav-color)); border: 1.5px solid hsl(var(--nav-color) / 0.35); }
+  .nav-shape-active { background: hsl(var(--nav-color)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--nav-color)); box-shadow: 0 6px 14px -6px hsl(var(--nav-color) / 0.7); }
+  .nav-hexagon { clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0% 50%); border: none; }
+  .nav-divider { width: 1.5px; align-self: center; height: 2rem; border-radius: 999px; background: linear-gradient(to bottom, transparent, hsl(var(--border)), transparent); }
+}
+:root { --nav-home: 152 70% 36%; --nav-earn: 38 92% 48%; --nav-invest: 199 85% 42%; --nav-profile: 280 60% 52%; }

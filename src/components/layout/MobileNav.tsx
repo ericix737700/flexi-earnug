@@ -6,16 +6,18 @@ type Item = {
   href: string;
   icon: React.ElementType;
   label: string;
+  color: string;
+  shape: string;
 };
 
 const leftItems: Item[] = [
-  { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/tasks", icon: Trophy, label: "Earn" },
+  { href: "/dashboard", icon: Home, label: "Home", color: "--nav-home", shape: "rounded-xl" },
+  { href: "/tasks", icon: Trophy, label: "Earn", color: "--nav-earn", shape: "rounded-full" },
 ];
 
 const rightItems: Item[] = [
-  { href: "/machines", icon: TrendingUp, label: "Invest" },
-  { href: "/profile", icon: User, label: "Profile" },
+  { href: "/machines", icon: TrendingUp, label: "Invest", color: "--nav-invest", shape: "diamond" },
+  { href: "/profile", icon: User, label: "Profile", color: "--nav-profile", shape: "nav-hexagon" },
 ];
 
 export function MobileNav() {
@@ -28,17 +30,19 @@ export function MobileNav() {
         key={item.label}
         to={item.href}
         className={cn(
-          "group relative flex flex-1 flex-col items-center gap-0.5 px-2 py-1 text-[10px] font-medium tap-pop",
-          isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+          "group relative flex flex-1 flex-col items-center gap-1 px-1 py-1 text-[10px] font-medium tap-pop",
+          isActive ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground"
         )}
       >
         <div
+          style={{ "--nav-color": `var(${item.color})` } as React.CSSProperties}
           className={cn(
-            "relative flex items-center justify-center rounded-2xl p-2 transition-all duration-300",
-            isActive ? "bg-primary/15" : "bg-transparent group-hover:bg-muted/50"
+            "relative flex h-9 w-9 items-center justify-center transition-all duration-300",
+            item.shape === "diamond" ? "rotate-45 rounded-lg" : item.shape,
+            isActive ? "nav-shape nav-shape-active scale-110" : "nav-shape"
           )}
         >
-          <item.icon className={cn("h-5 w-5 transition-transform", isActive && "stroke-[2.5]")} />
+          <item.icon className={cn("h-[18px] w-[18px]", item.shape === "diamond" && "-rotate-45", isActive && "stroke-[2.5]")} />
         </div>
         <span className={cn("transition-opacity", isActive ? "opacity-100" : "opacity-80")}>{item.label}</span>
       </Link>
@@ -55,8 +59,8 @@ export function MobileNav() {
         "bg-card shadow-soft"
       )}
     >
-      <div className="mx-auto flex max-w-lg items-end justify-around px-2 py-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
-        {leftItems.map(renderItem)}
+      <div className="mx-auto flex max-w-lg items-end justify-around gap-0.5 px-2 py-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)]">
+        {renderItem(leftItems[0])}<span aria-hidden className="nav-divider" />{renderItem(leftItems[1])}<span aria-hidden className="nav-divider" />
 
         {/* Center wallet button */}
         <div className="relative flex flex-1 flex-col items-center">
@@ -82,7 +86,7 @@ export function MobileNav() {
           </span>
         </div>
 
-        {rightItems.map(renderItem)}
+        <span aria-hidden className="nav-divider" />{renderItem(rightItems[0])}<span aria-hidden className="nav-divider" />{renderItem(rightItems[1])}
       </div>
     </nav>
   );
