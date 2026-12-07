@@ -7,10 +7,11 @@ export function usePaymentConfirmation(onConfirmed: () => void) {
   const [depositId, setDepositId] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [failure, setFailure] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const callback = useRef(onConfirmed);
   callback.current = onConfirmed;
   const query = useQuery({
-    queryKey: ["payment-confirmation", depositId],
+    queryKey: ["payment-confirmation", depositId, attempt],
     enabled: Boolean(depositId),
     queryFn: async () => {
       if (!depositId) return null;
@@ -38,6 +39,6 @@ export function usePaymentConfirmation(onConfirmed: () => void) {
     waiting: Boolean(depositId), showWaiting: Boolean(depositId) && !dismissed,
     checkingError: query.isError, failure, setFailure,
     dismiss: () => setDismissed(true),
-    watch: (id: string) => { setFailure(""); setDismissed(false); setDepositId(id); },
+    watch: (id: string) => { setFailure(""); setDismissed(false); setAttempt(n => n + 1); setDepositId(id); },
   };
 }
