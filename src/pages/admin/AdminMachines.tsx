@@ -20,6 +20,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Cpu, Loader2, MoreVertical, Plus, Upload, Send } from "lucide-react";
+import { MachineImage } from "@/components/MachineImage";
 
 type MachineStatus = "active" | "coming_soon" | "sold_out" | "disabled";
 
@@ -225,6 +226,9 @@ export default function AdminMachines() {
             {(machines || []).map((m) => (
               <Card key={m.id as string}>
                 <CardContent className="p-4">
+                  <div className="mb-3 aspect-[2/1] overflow-hidden rounded-lg bg-muted">
+                    <MachineImage id={m.id as string} name={m.name as string} imageUrl={m.image_url as string | null} className="object-contain" />
+                  </div>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -285,6 +289,9 @@ export default function AdminMachines() {
             <div><Label>Description</Label><Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} rows={3} /></div>
             <div>
               <Label>Image</Label>
+              <div className="mb-2 h-32 overflow-hidden rounded-lg bg-muted">
+                <MachineImage id={form.id} name={form.name || "New machine"} imageUrl={form.image_url} className="object-contain" />
+              </div>
               <div className="flex items-center gap-2">
                 <Input value={form.image_url} onChange={(e) => setForm({ ...form, image_url: e.target.value })} placeholder="https://…" />
                 <Button variant="outline" size="icon" asChild disabled={uploading}>

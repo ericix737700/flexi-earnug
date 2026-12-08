@@ -18,6 +18,7 @@ import { Cpu, Clock, TrendingUp, Loader2, Sparkles, Wallet, ShieldCheck, CheckCi
 import { SEO } from "@/components/SEO";
 import { EmptyState } from "@/components/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
+import { MachineImage } from "@/components/MachineImage";
 
 
 type Machine = {
@@ -268,18 +269,7 @@ export default function Machines() {
                         }`}
                       >
                         <div className="relative aspect-square w-full overflow-hidden bg-muted">
-                          {m.image_url ? (
-                            <img
-                              src={m.image_url}
-                              alt={`${m.name} investment machine`}
-                              loading="lazy"
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center gradient-primary">
-                              <Cpu className="h-10 w-10 text-primary-foreground/80" />
-                            </div>
-                          )}
+                          <MachineImage id={m.id} name={m.name} imageUrl={m.image_url} />
                           <span className="absolute left-2 top-2 rounded-md bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground shadow">
                             {days} day{days === 1 ? "" : "s"}
                           </span>

@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ServiceIcon, type ServiceTone } from "@/components/ServiceIcon";
 import {
   Bell, Wallet, Eye, EyeOff, ArrowDownToLine, Send, CalendarCheck, ClipboardCheck, Users,
   Trophy, ChevronRight, ArrowRight, CheckCircle2, TrendingUp, Smartphone, Megaphone,
@@ -147,14 +148,14 @@ export default function Dashboard() {
   ];
 
   const features = [
-    { icon: CheckCircle2, title: "Tasks", href: "/tasks" },
-    { icon: TrendingUp, title: "Investments", href: "/machines", soon: machines.isComingSoon, hide: !machines.isVisible },
-    { icon: Smartphone, title: "Airtime & Data", href: "/airtime-data" },
-    { icon: Send, title: "Money Transfer", href: "", soon: true },
-    { icon: Megaphone, title: "Advertising", href: "/ads" },
-    { icon: ClipboardList, title: "Surveys", href: "/earn/surveys" },
-    { icon: Trophy, title: "Achievements", href: "/achievements" },
-    { icon: LayoutGrid, title: "More Services", href: "/profile" },
+    { icon: ClipboardCheck, tone: "green", title: "Tasks", href: "/tasks" },
+    { icon: TrendingUp, tone: "teal", title: "Investments", href: "/machines", soon: machines.isComingSoon, hide: !machines.isVisible },
+    { icon: Smartphone, tone: "blue", title: "Airtime & Data", href: "/airtime-data" },
+    { icon: Send, tone: "teal", title: "Money Transfer", href: "", soon: true },
+    { icon: Megaphone, tone: "gold", title: "Advertising", href: "/ads" },
+    { icon: ClipboardList, tone: "blue", title: "Surveys", href: "/earn/surveys" },
+    { icon: Trophy, tone: "gold", title: "Achievements", href: "/achievements" },
+    { icon: LayoutGrid, tone: "green", title: "More Services", href: "/profile" },
   ].filter((f) => !f.hide);
 
   return (
@@ -220,7 +221,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-4 divide-x divide-border rounded-2xl border border-border bg-card py-3 shadow-soft">
           {quickActions.map((a) => (
             <button key={a.title} onClick={a.onClick} disabled={a.disabled} className="flex flex-col items-center gap-1 px-1 text-center disabled:opacity-70">
-              <a.icon className="h-6 w-6 text-primary" />
+              <ServiceIcon icon={a.icon} tone={a.title === "Achievements" ? "gold" : a.title === "Refer a Friend" ? "blue" : "green"} />
               <span className="text-[11px] font-medium leading-tight text-foreground">{a.title}</span>
               <span className="text-[11px] font-semibold leading-tight text-primary">{a.sub}</span>
             </button>
@@ -299,11 +300,11 @@ export default function Dashboard() {
               const inner = (
                 <>
                   {f.soon && <span className="absolute right-1 top-1 rounded bg-muted px-1 text-[8px] font-bold uppercase text-muted-foreground">Soon</span>}
-                  <f.icon className={`h-6 w-6 ${f.soon ? "text-muted-foreground" : "text-primary"}`} />
+                  <ServiceIcon icon={f.icon} tone={f.tone as ServiceTone} muted={f.soon} />
                   <span className={`text-[11px] font-medium leading-tight ${f.soon ? "text-muted-foreground" : "text-foreground"}`}>{f.title}</span>
                 </>
               );
-              const cls = "relative flex aspect-square flex-col items-center justify-center gap-1.5 rounded-xl border border-border bg-card p-1.5 text-center shadow-soft";
+              const cls = "relative flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card px-1.5 py-4 text-center shadow-soft";
               return f.soon && !f.href ? (
                 <button key={f.title} onClick={() => toast.info(`${f.title} is coming soon`)} className={`${cls} opacity-75`}>{inner}</button>
               ) : (

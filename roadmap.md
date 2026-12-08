@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add distinct machine images and cohesive service icons; verified signed-in machine images and dashboard badges on mobile and desktop
+
 - [x] Add payment confirmation animation and MTN/Airtel failure feedback across deposit and activation entry points
 - [ ] Verify payment status transitions and deploy delayed failure feedback
 

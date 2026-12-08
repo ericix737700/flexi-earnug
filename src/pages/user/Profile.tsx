@@ -20,6 +20,7 @@ import { EmailPrompt } from "@/components/user/EmailPrompt";
 import { useTheme, type Theme } from "@/hooks/useTheme";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { NetworkBadge } from "@/components/NetworkBadge";
+import { ServiceIcon, type ServiceTone } from "@/components/ServiceIcon";
 
 
 
@@ -30,18 +31,19 @@ type RowProps = {
   onClick?: () => void;
   showChevron?: boolean;
   iconClass?: string;
+  serviceTone?: ServiceTone;
 };
 
-function Row({ icon: Icon, label, value, onClick, showChevron = true, iconClass = "text-muted-foreground" }: RowProps) {
+function Row({ icon: Icon, label, value, onClick, showChevron = true, iconClass = "text-muted-foreground", serviceTone }: RowProps) {
   const Comp: any = onClick ? "button" : "div";
   return (
     <Comp
       onClick={onClick}
       className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors ${onClick ? "hover:bg-muted/60 active:bg-muted" : ""}`}
     >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+      {serviceTone ? <ServiceIcon icon={Icon} tone={serviceTone} compact /> : <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted">
         <Icon className={`h-4 w-4 ${iconClass}`} />
-      </div>
+      </div>}
       <span className="flex-1 truncate text-sm font-medium">{label}</span>
       {value !== undefined && (
         <span className="max-w-[45%] truncate text-xs text-muted-foreground">{value}</span>
@@ -186,10 +188,10 @@ export default function Profile() {
 
         {/* Services */}
         <Group title="Services">
-          <Row icon={Cpu} label="Investment Machines" value="Invest & earn" onClick={() => navigate("/machines")} iconClass="text-emerald-500" />
-          <Row icon={Signal} label="Airtime & Data" value="Buy instantly" onClick={() => navigate("/airtime-data")} iconClass="text-cyan-500" />
+          <Row icon={Cpu} label="Investment Machines" value="Invest & earn" onClick={() => navigate("/machines")} serviceTone="teal" />
+          <Row icon={Signal} label="Airtime & Data" value="Buy instantly" onClick={() => navigate("/airtime-data")} serviceTone="blue" />
           {!isStandalone && appDownloadUrl && (
-            <Row icon={Download} label="Download Android App" value="Get the APK" onClick={() => window.open(appDownloadUrl, "_blank", "noopener")} iconClass="text-green-600" />
+            <Row icon={Download} label="Download Android App" value="Get the APK" onClick={() => window.open(appDownloadUrl, "_blank", "noopener")} serviceTone="green" />
           )}
         </Group>
 
