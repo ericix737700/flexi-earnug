@@ -15,6 +15,13 @@
       "when": 1794303316860,
       "tag": "0001_video_social",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797334459128,
+      "tag": "0002_create_transaction_receipts",
+      "breakpoints": true
     }
   ]
 }

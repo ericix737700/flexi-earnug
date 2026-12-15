@@ -760,6 +760,113 @@ export type Database = {
         }
         Relationships: []
       }
+      receipt_number_counters: {
+        Row: {
+          counter_date: string
+          last_value: number
+          receipt_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          counter_date: string
+          last_value?: number
+          receipt_type: string
+        }
+        Update: {
+          counter_date?: string
+          last_value?: number
+          receipt_type?: string
+        }
+        Relationships: []
+      }
+      receipts: {
+        Row: {
+          amount: number
+          balance_after: number | null
+          balance_before: number | null
+          completed_at: string | null
+          created_at: string
+          currency: string
+          deposit_id: string | null
+          fee_amount: number
+          id: string
+          marzpay_reference: string | null
+          net_amount: number
+          network: string | null
+          phone_masked: string | null
+          receipt_number: string
+          receipt_type: string
+          status: string
+          telco_transaction_id: string | null
+          updated_at: string
+          user_id: string
+          verification_code: string
+          withdrawal_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          balance_after?: number | null
+          balance_before?: number | null
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          deposit_id?: string | null
+          fee_amount?: number
+          id?: string
+          marzpay_reference?: string | null
+          net_amount: number
+          network?: string | null
+          phone_masked?: string | null
+          receipt_number: string
+          receipt_type: string
+          status: string
+          telco_transaction_id?: string | null
+          updated_at?: string
+          user_id: string
+          verification_code: string
+          withdrawal_id?: string | null
+        }
+        Update: {
+          amount?: number
+          balance_after?: number | null
+          balance_before?: number | null
+          completed_at?: string | null
+          created_at?: string
+          currency?: string
+          deposit_id?: string | null
+          fee_amount?: number
+          id?: string
+          marzpay_reference?: string | null
+          net_amount?: number
+          network?: string | null
+          phone_masked?: string | null
+          receipt_number?: string
+          receipt_type?: string
+          status?: string
+          telco_transaction_id?: string | null
+          updated_at?: string
+          user_id?: string
+          verification_code?: string
+          withdrawal_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "receipts_deposit_id_fkey"
+            columns: ["deposit_id"]
+            isOneToOne: true
+            referencedRelation: "deposits"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "receipts_withdrawal_id_fkey"
+            columns: ["withdrawal_id"]
+            isOneToOne: true
+            referencedRelation: "withdrawals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       survey_responses: {
         Row: {
           answers: NonNullable<Json>
@@ -1209,6 +1316,20 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      mask_receipt_phone: { Args: { p_phone: string }; Returns: string }
+      next_receipt_number: {
+        Args: { p_created_at: string; p_type: string }
+        Returns: string
+      }
+      receipt_network: { Args: { p_phone: string }; Returns: string }
+      record_deposit_receipt: {
+        Args: { p_deposit_id: string }
+        Returns: string
+      }
+      record_withdrawal_receipt: {
+        Args: { p_withdrawal_id: string }
+        Returns: string
       }
       redeem_gift_code: { Args: { _code: string }; Returns: Json }
       refund_failed_withdrawal: {

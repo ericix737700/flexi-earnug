@@ -1,5 +1,10 @@
 # Roadmap
 
+- [ ] Add immutable server-managed deposit and withdrawal receipts with secure owner/admin read access
+- [ ] Add live branded receipt screens, PDF/image downloads, sharing, and mobile-friendly history filters
+- [ ] Link receipts from Statement and Wallet, and add admin receipt search and downloads
+- [ ] Verify receipt creation, status updates, access rules, and the existing deposit/withdrawal flows
+
 - [x] Add distinct machine images and cohesive service icons; verified signed-in machine images and dashboard badges on mobile and desktop
 
 - [x] Add payment confirmation animation and MTN/Airtel failure feedback across deposit and activation entry points
