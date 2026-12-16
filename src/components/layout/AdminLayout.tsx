@@ -21,6 +21,7 @@ import {
   LineChart,
   Signal,
   Receipt,
+  ReceiptText,
   Newspaper,
 
 } from "lucide-react";
@@ -47,6 +48,7 @@ const navItems = [
    { href: "/admin/notifications", icon: Bell, label: "Notifications" },
   { href: "/admin/gift-codes", icon: Gift, label: "Gift Codes" },
   { href: "/admin/transactions", icon: Receipt, label: "Transactions" },
+  { href: "/admin/receipts", icon: ReceiptText, label: "Payment Receipts" },
   { href: "/admin/news", icon: Newspaper, label: "News" },
   { href: "/admin/settings", icon: Settings, label: "Settings" },
 ];

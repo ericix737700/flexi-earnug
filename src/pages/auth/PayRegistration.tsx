@@ -106,8 +106,7 @@ export default function PayRegistration() {
         throw new Error(data.error);
       }
 
-      payment.watch(deposit.id);
-      setIsPaid(true);
+      navigate(`/receipts/${deposit.id}`, { state: { waiting: true, activation: true } });
     } catch (error: any) {
       console.error("Payment error:", error);
       const message = await paymentRequestError(error);

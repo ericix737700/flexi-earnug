@@ -201,6 +201,12 @@ Deno.serve(async (req) => {
       })
       .eq("id", withdrawal_id);
 
+    await adminClient.from("receipts").update({
+      marzpay_reference: reference,
+      telco_transaction_id: data.data?.transaction?.telco_transaction_id || data.data?.transaction?.provider_transaction_id || null,
+      updated_at: new Date().toISOString(),
+    }).eq("withdrawal_id", withdrawal_id);
+
     return new Response(
       JSON.stringify({
         success: true,

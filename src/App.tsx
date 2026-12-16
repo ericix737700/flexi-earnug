@@ -29,6 +29,8 @@ import Achievements from "./pages/user/Achievements";
 import Ads from "./pages/user/Ads";
 import Machines from "./pages/user/Machines";
 import Statement from "./pages/user/Statement";
+import Receipts from "./pages/user/Receipts";
+import ReceiptDetails from "./pages/user/ReceiptDetails";
 import News from "./pages/user/News";
 import NewsDetail from "./pages/user/NewsDetail";
 
@@ -62,6 +64,8 @@ import AdminNews from "./pages/admin/AdminNews";
 import AdminMachines from "./pages/admin/AdminMachines";
 import AdminInvestments from "./pages/admin/AdminInvestments";
 import AdminAirtimeData from "./pages/admin/AdminAirtimeData";
+import AdminReceipts from "./pages/admin/AdminReceipts";
+import AdminReceiptDetails from "./pages/admin/AdminReceiptDetails";
 
 
 import Index from "./pages/Index";
@@ -92,6 +96,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/pay-registration" replace />;
   }
 
+  return <MaintenanceGate>{children}</MaintenanceGate>;
+}
+
+function AuthenticatedRoute({ children }: { children: React.ReactNode }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <LoadingScreen />;
+  if (!user) return <Navigate to="/login" replace />;
   return <MaintenanceGate>{children}</MaintenanceGate>;
 }
 
@@ -160,6 +171,8 @@ function AppRoutes() {
       <Route path="/ads" element={<ProtectedRoute><Ads /></ProtectedRoute>} />
       <Route path="/machines" element={<ProtectedRoute><Machines /></ProtectedRoute>} />
       <Route path="/statement" element={<ProtectedRoute><Statement /></ProtectedRoute>} />
+      <Route path="/receipts" element={<ProtectedRoute><Receipts /></ProtectedRoute>} />
+      <Route path="/receipts/:id" element={<AuthenticatedRoute><ReceiptDetails /></AuthenticatedRoute>} />
       <Route path="/news" element={<ProtectedRoute><News /></ProtectedRoute>} />
       <Route path="/news/:id" element={<ProtectedRoute><NewsDetail /></ProtectedRoute>} />
 
@@ -182,6 +195,8 @@ function AppRoutes() {
       <Route path="/admin/machines" element={<AdminRoute><AdminMachines /></AdminRoute>} />
       <Route path="/admin/investments" element={<AdminRoute><AdminInvestments /></AdminRoute>} />
       <Route path="/admin/airtime-data" element={<AdminRoute><AdminAirtimeData /></AdminRoute>} />
+      <Route path="/admin/receipts" element={<AdminRoute><AdminReceipts /></AdminRoute>} />
+      <Route path="/admin/receipts/:id" element={<AdminRoute><AdminReceiptDetails /></AdminRoute>} />
 
 
       <Route path="*" element={<NotFound />} />

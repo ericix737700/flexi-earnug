@@ -21,6 +21,8 @@ Deno.serve(async (req) => {
     const transactionUuid = payload.transaction?.uuid;
     const status = payload.transaction?.status;
     const eventType = payload.event_type;
+    const telcoTransactionId = payload.transaction?.telco_transaction_id || payload.transaction?.provider_transaction_id || payload.transaction?.external_reference || null;
+    const marzpayReference = payload.transaction?.reference || payload.transaction?.merchant_reference || null;
 
     if (!transactionUuid) {
       return new Response(JSON.stringify({ error: "Missing transaction UUID" }), {
@@ -51,6 +53,12 @@ Deno.serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+
+      await supabase.from("receipts").update({
+        marzpay_reference: marzpayReference || withdrawal.marzpay_reference || withdrawal.transaction_id,
+        telco_transaction_id: telcoTransactionId,
+        updated_at: new Date().toISOString(),
+      }).eq("withdrawal_id", withdrawal.id);
 
       if (withdrawal.status === "processed" || withdrawal.status === "rejected") {
         return new Response(JSON.stringify({ message: "Already finalized" }), {
@@ -107,6 +115,12 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    await supabase.from("receipts").update({
+      marzpay_reference: marzpayReference || deposit.transaction_id,
+      telco_transaction_id: telcoTransactionId,
+      updated_at: new Date().toISOString(),
+    }).eq("deposit_id", deposit.id);
 
     if (deposit.status !== "pending") {
       return new Response(JSON.stringify({ message: "Already processed" }), {

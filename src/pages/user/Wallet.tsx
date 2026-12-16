@@ -29,6 +29,7 @@ interface Transaction {
   amount: number;
   balance_after: number;
   description: string | null;
+  reference_id?: string | null;
   created_at: string;
 }
 
@@ -95,6 +96,21 @@ export default function Wallet() {
       return data as Transaction[];
     },
     enabled: !!profile?.user_id,
+  });
+
+  const { data: receiptLinks } = useQuery({
+    queryKey: ["wallet-receipts", profile?.user_id],
+    enabled: Boolean(profile?.user_id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("receipts").select("id, deposit_id, withdrawal_id").eq("user_id", profile!.user_id).order("created_at", { ascending: false }).limit(100);
+      if (error) throw error;
+      return data || [];
+    },
+  });
+  const receiptBySource = new Map<string, string>();
+  (receiptLinks || []).forEach((receipt) => {
+    if (receipt.deposit_id) receiptBySource.set(receipt.deposit_id, receipt.id);
+    if (receipt.withdrawal_id) receiptBySource.set(receipt.withdrawal_id, receipt.id);
   });
 
   // Fetch pending withdrawals
@@ -195,10 +211,10 @@ export default function Wallet() {
                       {withdrawal.network} - {withdrawal.phone_number}
                     </p>
                   </div>
-                  <Badge variant="secondary">
-                    <Clock className="mr-1 h-3 w-3" />
-                    Pending
-                  </Badge>
+                  <div className="flex flex-col items-end gap-2">
+                    <Badge variant="secondary"><Clock className="mr-1 h-3 w-3" />Pending</Badge>
+                    <Link to={`/receipts/${receiptBySource.get(withdrawal.id) || withdrawal.id}`} className="text-xs font-semibold text-primary">Receipt</Link>
+                  </div>
                 </div>
               ))}
             </CardContent>
@@ -210,6 +226,7 @@ export default function Wallet() {
           transactions={transactions || []}
           isLoading={transactionsLoading}
           formatDate={formatDate}
+          receiptBySource={receiptBySource}
         />
       </div>
     </UserLayout>
@@ -220,19 +237,19 @@ function TransactionHistory({
   transactions,
   isLoading,
   formatDate,
+  receiptBySource,
 }: {
   transactions: Transaction[];
   isLoading: boolean;
   formatDate: (d: string) => string;
+  receiptBySource: Map<string, string>;
 }) {
   return (
     <Card className="glass-card border-0">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base">Recent Transactions</CardTitle>
-          <Link to="/statement" className="text-xs font-semibold text-primary">
-            View full statement
-          </Link>
+          <div className="flex gap-3 text-xs font-semibold text-primary"><Link to="/receipts">Receipts</Link><Link to="/statement">Statement</Link></div>
         </div>
       </CardHeader>
       <CardContent>
@@ -286,6 +303,7 @@ function TransactionHistory({
                     <p className="text-[10px] text-muted-foreground">
                       Bal UGX {Number(transaction.balance_after).toLocaleString()}
                     </p>
+                    {transaction.reference_id && receiptBySource.has(transaction.reference_id) && <Link to={`/receipts/${receiptBySource.get(transaction.reference_id)}`} className="text-[10px] font-semibold text-primary">View receipt</Link>}
                   </div>
                 </div>
               );

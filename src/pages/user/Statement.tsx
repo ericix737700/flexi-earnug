@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { UserLayout } from "@/components/layout/UserLayout";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, Copy, FileText, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Copy, FileText, Loader2, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SEO } from "@/components/SEO";
@@ -79,6 +79,24 @@ export default function Statement() {
   };
 
 
+  const { data: receiptLinks } = useQuery({
+    queryKey: ["statement-receipts", profile?.user_id],
+    enabled: Boolean(profile?.user_id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("receipts").select("id, deposit_id, withdrawal_id").eq("user_id", profile!.user_id).limit(500);
+      if (error) throw error;
+      return data || [];
+    },
+  });
+  const receiptBySource = useMemo(() => {
+    const map = new Map<string, string>();
+    (receiptLinks || []).forEach((receipt) => {
+      if (receipt.deposit_id) map.set(receipt.deposit_id, receipt.id);
+      if (receipt.withdrawal_id) map.set(receipt.withdrawal_id, receipt.id);
+    });
+    return map;
+  }, [receiptLinks]);
+
   const { data: transactions, isLoading } = useQuery({
     queryKey: ["statement", profile?.user_id, range, limit],
     queryFn: async () => {
@@ -142,6 +160,11 @@ export default function Statement() {
             </h1>
             <p className="text-xs text-muted-foreground">Every movement on your wallet, in full detail.</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 rounded-xl bg-muted p-1">
+          <Button variant="secondary" className="rounded-lg">Statement</Button>
+          <Button variant="ghost" className="rounded-lg" onClick={() => navigate("/receipts")}>Receipts</Button>
         </div>
 
         {/* Summary */}
@@ -263,6 +286,11 @@ export default function Statement() {
                                 <p className="font-semibold">UGX {after.toLocaleString()}</p>
                               </div>
                             </div>
+                            {t.reference_id && receiptBySource.has(t.reference_id) && (
+                              <Button asChild variant="outline" size="sm" className="mb-2 w-full rounded-xl">
+                                <Link to={`/receipts/${receiptBySource.get(t.reference_id)}`}><ReceiptText className="mr-2 h-4 w-4" />View receipt</Link>
+                              </Button>
+                            )}
                             <div className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-background/60 px-3 py-2">
                               <div className="min-w-0">
                                 <p className="text-[10px] text-muted-foreground">Transaction ID</p>

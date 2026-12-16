@@ -120,7 +120,7 @@ export default function Withdraw() {
       await refreshProfile();
       queryClient.invalidateQueries({ queryKey: ["transactions"] });
       queryClient.invalidateQueries({ queryKey: ["pending-withdrawals"] });
-      navigate("/wallet");
+      navigate(data?.withdrawal_id ? `/receipts/${data.withdrawal_id}` : "/wallet");
     },
     onError: (error: Error) => {
       setPin("");

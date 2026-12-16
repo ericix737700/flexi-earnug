@@ -113,7 +113,7 @@ export default function Deposit() {
         throw new Error(String(data.error));
       }
 
-      payment.watch(deposit.id);
+      navigate(`/receipts/${deposit.id}`, { state: { waiting: true } });
     } catch (error: any) {
       console.error("Error initiating deposit:", error);
       const message = await paymentRequestError(error);

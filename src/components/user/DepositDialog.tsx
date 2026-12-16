@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +26,7 @@ interface DepositDialogProps {
 }
 
 export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
+  const navigate = useNavigate();
   const { user, profile, refreshProfile } = useAuth();
   const { data: settings } = usePlatformSettings();
   const [amount, setAmount] = useState("");
@@ -115,7 +117,8 @@ export function DepositDialog({ open, onOpenChange }: DepositDialogProps) {
         throw new Error(String(data.error));
       }
 
-      payment.watch(deposit.id);
+      onOpenChange(false);
+      navigate(`/receipts/${deposit.id}`, { state: { waiting: true } });
     } catch (error: any) {
       console.error("Error initiating deposit:", error);
       const message = await paymentRequestError(error);

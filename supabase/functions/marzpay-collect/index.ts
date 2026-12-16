@@ -81,6 +81,18 @@ Deno.serve(async (req) => {
       })
       .eq("id", deposit_id);
 
+    const [{ data: maskedPhone }, { data: network }] = await Promise.all([
+      supabase.rpc("mask_receipt_phone", { p_phone: formattedPhone }),
+      supabase.rpc("receipt_network", { p_phone: formattedPhone }),
+    ]);
+    await supabase.from("receipts").update({
+      phone_masked: maskedPhone,
+      network,
+      marzpay_reference: reference,
+      telco_transaction_id: data.data?.transaction?.telco_transaction_id || data.data?.transaction?.provider_transaction_id || null,
+      updated_at: new Date().toISOString(),
+    }).eq("deposit_id", deposit_id);
+
     return new Response(
       JSON.stringify({
         success: true,
