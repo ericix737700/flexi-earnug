@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
 import { paymentFailureMessage } from "../_shared/payment-failure.ts";
 
 
@@ -10,8 +11,21 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const payload = await req.json();
-    console.log("MarzPay webhook received:", JSON.stringify(payload));
+    const incoming = await req.json();
+    const candidate = incoming.data?.transaction ? incoming.data : incoming;
+    const parsed = z.object({ transaction: z.object({ uuid: z.string().uuid() }).passthrough() }).passthrough().safeParse(candidate);
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid callback" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // Authenticate callback outcomes against the merchant's provider account rather than trusting public input.
+    const key = Deno.env.get("MARZPAY_API_KEY");
+    const secret = Deno.env.get("MARZPAY_API_SECRET");
+    if (!key || !secret) throw new Error("Payment verification unavailable");
+    const verification = await fetch(`https://wallet.wearemarz.com/api/v1/transactions/${parsed.data.transaction.uuid}`, {
+      headers: { Authorization: `Basic ${btoa(`${key}:${secret}`)}`, Accept: "application/json" },
+    });
+    if (!verification.ok) return new Response(JSON.stringify({ error: "Could not verify payment with MarzPay" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const verified = await verification.json();
+    const payload = verified.data?.transaction ? verified.data : verified;
+    if (payload.transaction?.uuid !== parsed.data.transaction.uuid) return new Response(JSON.stringify({ error: "Payment verification mismatch" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -21,8 +35,8 @@ Deno.serve(async (req) => {
     const transactionUuid = payload.transaction?.uuid;
     const status = payload.transaction?.status;
     const eventType = payload.event_type;
-    const telcoTransactionId = payload.transaction?.telco_transaction_id || payload.transaction?.provider_transaction_id || payload.transaction?.external_reference || null;
-    const marzpayReference = payload.transaction?.reference || payload.transaction?.merchant_reference || null;
+    const telcoTransactionId = payload.collection?.provider_transaction_id || payload.disbursement?.provider_transaction_id || payload.transaction?.telco_transaction_id || payload.transaction?.provider_transaction_id || payload.transaction?.external_reference || null;
+    const marzpayReference = payload.transaction?.provider_reference || payload.transaction?.reference || payload.transaction?.merchant_reference || null;
 
     if (!transactionUuid) {
       return new Response(JSON.stringify({ error: "Missing transaction UUID" }), {
@@ -56,7 +70,7 @@ Deno.serve(async (req) => {
 
       await supabase.from("receipts").update({
         marzpay_reference: marzpayReference || withdrawal.marzpay_reference || withdrawal.transaction_id,
-        telco_transaction_id: telcoTransactionId,
+        ...(telcoTransactionId ? { telco_transaction_id: String(telcoTransactionId) } : {}),
         updated_at: new Date().toISOString(),
       }).eq("withdrawal_id", withdrawal.id);
 
@@ -118,7 +132,7 @@ Deno.serve(async (req) => {
 
     await supabase.from("receipts").update({
       marzpay_reference: marzpayReference || deposit.transaction_id,
-      telco_transaction_id: telcoTransactionId,
+      ...(telcoTransactionId ? { telco_transaction_id: String(telcoTransactionId) } : {}),
       updated_at: new Date().toISOString(),
     }).eq("deposit_id", deposit.id);
 
@@ -130,10 +144,12 @@ Deno.serve(async (req) => {
 
     if (eventType === "collection.completed" || status === "completed") {
       // Approve the deposit
-      await supabase
+      const { data: claimed, error: claimError } = await supabase
         .from("deposits")
         .update({ status: "approved", processed_at: new Date().toISOString() })
-        .eq("id", deposit.id);
+        .eq("id", deposit.id).eq("status", "pending").select("id").maybeSingle();
+      if (claimError) throw claimError;
+      if (!claimed) return new Response(JSON.stringify({ message: "Already processed" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
       // Get user profile
       const { data: profile } = await supabase

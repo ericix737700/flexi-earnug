@@ -1,10 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
+
+const bodySchema = z.object({ amount: z.number().int().min(500).max(10000000), phone_number: z.string().regex(/^[+0-9 ]{9,16}$/), deposit_id: z.string().uuid() });
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -19,14 +18,19 @@ Deno.serve(async (req) => {
     }
     const credentials = btoa(`${MARZPAY_API_KEY}:${MARZPAY_API_SECRET}`);
 
-    const { amount, phone_number, deposit_id } = await req.json();
-
-    if (!amount || !phone_number || !deposit_id) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields: amount, phone_number, deposit_id" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
+    const { data: auth, error: authError } = await userClient.auth.getUser(authHeader.slice(7));
+    if (authError || !auth.user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const parsed = bodySchema.safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid payment details" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { amount, phone_number, deposit_id } = parsed.data;
+    const supabase = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const { data: deposit } = await supabase.from("deposits").select("id, user_id, amount, status, transaction_id").eq("id", deposit_id).eq("user_id", auth.user.id).maybeSingle();
+    if (!deposit || deposit.status !== "pending" || Number(deposit.amount) !== amount) return new Response(JSON.stringify({ error: "Payment record unavailable" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!["pending_marzpay", "registration_fee_pending"].includes(deposit.transaction_id)) return new Response(JSON.stringify({ success: true, transaction_uuid: deposit.transaction_id }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Format phone number to include country code
     let formattedPhone = phone_number.replace(/\D/g, "");
@@ -39,8 +43,13 @@ Deno.serve(async (req) => {
     const reference = crypto.randomUUID();
 
     // Build the callback URL for webhooks
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const callbackUrl = `${supabaseUrl}/functions/v1/marzpay-webhook`;
+
+    const [{ data: maskedPhone }, { data: network }] = await Promise.all([
+      supabase.rpc("mask_receipt_phone", { p_phone: formattedPhone }),
+      supabase.rpc("receipt_network", { p_phone: formattedPhone }),
+    ]);
+    await supabase.from("receipts").update({ phone_masked: maskedPhone, network, marzpay_reference: reference, updated_at: new Date().toISOString() }).eq("deposit_id", deposit_id);
 
     const response = await fetch("https://wallet.wearemarz.com/api/v1/collect-money", {
       method: "POST",
@@ -62,6 +71,7 @@ Deno.serve(async (req) => {
 
     if (!response.ok || data.status === "error") {
       console.error("MarzPay API error:", data);
+      await supabase.from("deposits").update({ status: "rejected", rejection_reason: data.message || "Payment request failed", processed_at: new Date().toISOString() }).eq("id", deposit_id);
       return new Response(
         JSON.stringify({ error: data.message || "Payment request failed" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -69,11 +79,6 @@ Deno.serve(async (req) => {
     }
 
     // Update deposit with MarzPay transaction reference
-    const supabase = createClient(
-      supabaseUrl,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
     await supabase
       .from("deposits")
       .update({
@@ -81,10 +86,6 @@ Deno.serve(async (req) => {
       })
       .eq("id", deposit_id);
 
-    const [{ data: maskedPhone }, { data: network }] = await Promise.all([
-      supabase.rpc("mask_receipt_phone", { p_phone: formattedPhone }),
-      supabase.rpc("receipt_network", { p_phone: formattedPhone }),
-    ]);
     await supabase.from("receipts").update({
       phone_masked: maskedPhone,
       network,
